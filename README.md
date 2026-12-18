@@ -724,3 +724,7 @@ The server returns structured error messages:
 
 <!-- Need to add this line for MCP registry publication -->
 <!-- mcp-name: io.github.isdaniel/mcp_weather_server -->
+
+##Related post
+
+-[Blog post](https://isdaniel.github.io/mcp-server-weather/)
