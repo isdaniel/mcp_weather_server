@@ -7,12 +7,12 @@
     "url": "https://github.com/isdaniel/mcp_weather_server",
     "source": "github"
   },
-  "version": "0.6.1",
+  "version": "0.7.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-weather-server",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "transport": {
         "type": "stdio"
       }
