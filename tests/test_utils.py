@@ -6,7 +6,7 @@ import pytest
 from datetime import datetime, timezone
 from unittest.mock import patch, Mock
 from zoneinfo import ZoneInfo
-from mcp import McpError
+from mcp import MCPError
 from src.mcp_weather_server.utils import (
     TimeResult,
     get_zoneinfo,
@@ -58,17 +58,17 @@ class TestGetZoneinfo:
 
     def test_get_zoneinfo_invalid_timezone(self):
         """Test get_zoneinfo with invalid timezone."""
-        with pytest.raises(McpError, match="Invalid timezone"):
+        with pytest.raises(MCPError, match="Invalid timezone"):
             get_zoneinfo("Invalid/Timezone")
 
     def test_get_zoneinfo_empty_string(self):
         """Test get_zoneinfo with empty string."""
-        with pytest.raises(McpError, match="Invalid timezone"):
+        with pytest.raises(MCPError, match="Invalid timezone"):
             get_zoneinfo("")
 
     def test_get_zoneinfo_none(self):
         """Test get_zoneinfo with None."""
-        with pytest.raises(McpError, match="Invalid timezone"):
+        with pytest.raises(MCPError, match="Invalid timezone"):
             get_zoneinfo(None)
 
     def test_get_zoneinfo_common_timezones_real(self):
@@ -390,3 +390,11 @@ class TestWeatherDescriptions:
             assert code in weather_descriptions, f"Weather code {code} is missing"
             assert isinstance(weather_descriptions[code], str)
             assert len(weather_descriptions[code]) > 0
+
+
+def test_get_zoneinfo_error_carries_code_and_message():
+    """The raised MCPError keeps the code (-1) and message used under mcp 1.x."""
+    with pytest.raises(MCPError) as excinfo:
+        get_zoneinfo("Not/AZone")
+    assert excinfo.value.code == -1
+    assert excinfo.value.message.startswith("Invalid timezone")

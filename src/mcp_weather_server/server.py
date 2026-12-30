@@ -6,6 +6,7 @@ Supports both stdio and SSE MCP server modes.
 import argparse
 import asyncio
 import contextlib
+import importlib.metadata
 import logging
 import sys
 import traceback
@@ -16,12 +17,22 @@ from starlette.applications import Starlette
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.routing import Mount, Route
+import jsonschema
 import uvicorn
 
-from mcp.server import Server
+from mcp.server import Server, ServerRequestContext
 from mcp.server.sse import SseServerTransport
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
-from mcp.types import EmbeddedResource, ImageContent, TextContent, Tool
+from mcp.types import (
+    CallToolRequestParams,
+    CallToolResult,
+    EmbeddedResource,
+    ImageContent,
+    ListToolsResult,
+    PaginatedRequestParams,
+    TextContent,
+    Tool,
+)
 # Import tool handlers
 from .tools.toolhandler import ToolHandler
 from .tools.tools_weather import (
@@ -43,8 +54,17 @@ from .tools.tools_air_quality import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("mcp-weather")
 
-# Create the MCP server instance
-app = Server("mcp-weather-server")
+def _get_server_version() -> str:
+    """
+    Return the installed package version, used as the MCP ``serverInfo.version``.
+
+    mcp 2.x reports an empty version unless the server sets one (mcp 1.x reported
+    the SDK's own version), so the version is passed to ``Server`` explicitly.
+    """
+    try:
+        return importlib.metadata.version("mcp_weather_server")
+    except importlib.metadata.PackageNotFoundError:
+        return "0.0.0+unknown"
 
 # Global tool handlers registry
 tool_handlers: Dict[str, ToolHandler] = {}
@@ -201,7 +221,6 @@ def create_streamable_http_app(mcp_server: Server, *, debug: bool = False, state
     return starlette_app
 
 
-@app.list_tools()
 async def list_tools() -> list[Tool]:
     """
     List all available tools.
@@ -218,7 +237,6 @@ async def list_tools() -> list[Tool]:
         raise
 
 
-@app.call_tool()
 async def call_tool(name: str, arguments: Any) -> Sequence[TextContent | ImageContent | EmbeddedResource]:
     """
     Execute a tool with the provided arguments.
@@ -263,6 +281,53 @@ async def call_tool(name: str, arguments: Any) -> Sequence[TextContent | ImageCo
                 text=f"Error executing tool '{name}': {str(e)}"
             )
         ]
+
+
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: PaginatedRequestParams | None
+) -> ListToolsResult:
+    """mcp 2.x ``tools/list`` handler: wraps :func:`list_tools` in the protocol result type."""
+    return ListToolsResult(tools=await list_tools())
+
+
+async def handle_call_tool(ctx: ServerRequestContext, params: CallToolRequestParams) -> CallToolResult:
+    """
+    mcp 2.x ``tools/call`` handler: wraps :func:`call_tool` in the protocol result type.
+
+    ``params.arguments`` is ``None`` when the client omits it; mcp 1.x defaulted it to ``{}``.
+
+    mcp 1.x's ``@call_tool()`` decorator validated the arguments against the tool's
+    ``inputSchema`` and answered a violation with ``is_error=True`` and
+    "Input validation error: ...". mcp 2.x dropped that step, so it is done here to keep
+    the behavior. Unknown tools skip validation (as in 1.x) and reach :func:`call_tool`.
+
+    Failures *inside* a tool are returned as text content with ``is_error=False``,
+    exactly as they were under mcp 1.x.
+    """
+    arguments = params.arguments or {}
+
+    handler = get_tool_handler(params.name)
+    if handler is not None:
+        try:
+            jsonschema.validate(arguments, handler.get_tool_description().input_schema)
+        except jsonschema.ValidationError as exc:
+            return CallToolResult(
+                content=[TextContent(type="text", text=f"Input validation error: {exc.message}")],
+                is_error=True,
+            )
+
+    content = await call_tool(params.name, arguments)
+    return CallToolResult(content=list(content), is_error=False)
+
+
+# Create the MCP server instance. mcp 2.x registers handlers through constructor
+# arguments; the 1.x @app.list_tools() / @app.call_tool() decorators were removed.
+app = Server(
+    "mcp-weather-server",
+    version=_get_server_version(),
+    on_list_tools=handle_list_tools,
+    on_call_tool=handle_call_tool,
+)
 
 
 async def main():

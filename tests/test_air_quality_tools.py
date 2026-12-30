@@ -103,9 +103,9 @@ class TestGetAirQualityToolHandler:
 
         assert tool.name == "get_air_quality"
         assert "air quality" in tool.description.lower()
-        assert "inputSchema" in tool.model_dump()
+        assert "inputSchema" in tool.model_dump(by_alias=True)  # wire format; mcp 2.x defaults to snake_case
 
-        schema = tool.inputSchema
+        schema = tool.input_schema
         assert "city" in schema["properties"]
         assert "variables" in schema["properties"]
 
@@ -208,7 +208,7 @@ class TestGetAirQualityDetailsToolHandler:
         assert "air quality" in tool.description.lower()
         assert "json" in tool.description.lower()
 
-        schema = tool.inputSchema
+        schema = tool.input_schema
         assert "city" in schema["properties"]
         assert "variables" in schema["properties"]
 

@@ -27,9 +27,9 @@ class TestGetCurrentWeatherToolHandler:
 
         assert description.name == "get_current_weather"
         assert "current weather" in description.description.lower()
-        assert description.inputSchema["type"] == "object"
-        assert "city" in description.inputSchema["properties"]
-        assert description.inputSchema["required"] == ["city"]
+        assert description.input_schema["type"] == "object"
+        assert "city" in description.input_schema["properties"]
+        assert description.input_schema["required"] == ["city"]
 
     @pytest.mark.asyncio
     async def test_run_tool_success(self, handler, sample_current_weather_data):
@@ -103,11 +103,11 @@ class TestGetWeatherByDateRangeToolHandler:
 
         assert description.name == "get_weather_byDateTimeRange"
         assert "weather information" in description.description.lower()
-        assert description.inputSchema["type"] == "object"
+        assert description.input_schema["type"] == "object"
         required_fields = ["city", "start_date", "end_date"]
         for field in required_fields:
-            assert field in description.inputSchema["properties"]
-        assert set(description.inputSchema["required"]) == set(required_fields)
+            assert field in description.input_schema["properties"]
+        assert set(description.input_schema["required"]) == set(required_fields)
 
     @pytest.mark.asyncio
     async def test_run_tool_success(self, handler, sample_weather_range_data):
@@ -177,9 +177,9 @@ class TestGetWeatherDetailsToolHandler:
 
         assert description.name == "get_weather_details"
         assert "detailed weather information" in description.description.lower()
-        assert description.inputSchema["type"] == "object"
-        assert "city" in description.inputSchema["properties"]
-        assert description.inputSchema["required"] == ["city"]
+        assert description.input_schema["type"] == "object"
+        assert "city" in description.input_schema["properties"]
+        assert description.input_schema["required"] == ["city"]
 
     @pytest.mark.asyncio
     async def test_run_tool_success(self, handler, sample_current_weather_data):
