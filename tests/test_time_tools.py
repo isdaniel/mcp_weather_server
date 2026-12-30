@@ -7,8 +7,8 @@ import json
 from unittest.mock import Mock, patch
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
-from mcp.types import TextContent, ErrorData
-from mcp import McpError
+from mcp.types import TextContent
+from mcp import MCPError
 from src.mcp_weather_server.tools.tools_time import (
     GetCurrentDateTimeToolHandler,
     GetTimeZoneInfoToolHandler,
@@ -30,9 +30,9 @@ class TestGetCurrentDateTimeToolHandler:
 
         assert description.name == "get_current_datetime"
         assert "current time" in description.description.lower()
-        assert description.inputSchema["type"] == "object"
-        assert "timezone_name" in description.inputSchema["properties"]
-        assert description.inputSchema["required"] == ["timezone_name"]
+        assert description.input_schema["type"] == "object"
+        assert "timezone_name" in description.input_schema["properties"]
+        assert description.input_schema["required"] == ["timezone_name"]
 
     @pytest.mark.asyncio
     async def test_run_tool_success(self, handler):
@@ -68,7 +68,7 @@ class TestGetCurrentDateTimeToolHandler:
     async def test_run_tool_invalid_timezone(self, handler):
         """Test tool execution with invalid timezone."""
         with patch('src.mcp_weather_server.utils.get_zoneinfo') as mock_get_tz:
-            mock_get_tz.side_effect = McpError(ErrorData(code=-1, message="Invalid timezone: Invalid/Timezone"))
+            mock_get_tz.side_effect = MCPError(-1, "Invalid timezone: Invalid/Timezone")
 
             args = {"timezone_name": "Invalid/Timezone"}
             result = await handler.run_tool(args)
@@ -177,9 +177,9 @@ class TestGetTimeZoneInfoToolHandler:
 
         assert description.name == "get_timezone_info"
         assert "timezone" in description.description.lower()
-        assert description.inputSchema["type"] == "object"
-        assert "timezone_name" in description.inputSchema["properties"]
-        assert description.inputSchema["required"] == ["timezone_name"]
+        assert description.input_schema["type"] == "object"
+        assert "timezone_name" in description.input_schema["properties"]
+        assert description.input_schema["required"] == ["timezone_name"]
 
     @pytest.mark.asyncio
     async def test_run_tool_success(self, handler):
@@ -218,7 +218,7 @@ class TestGetTimeZoneInfoToolHandler:
     async def test_run_tool_invalid_timezone(self, handler):
         """Test tool execution with invalid timezone."""
         with patch('src.mcp_weather_server.utils.get_zoneinfo') as mock_get_tz:
-            mock_get_tz.side_effect = McpError(ErrorData(code=-1, message="Invalid timezone"))
+            mock_get_tz.side_effect = MCPError(-1, "Invalid timezone")
 
             args = {"timezone_name": "Invalid/Timezone"}
             result = await handler.run_tool(args)
@@ -242,15 +242,15 @@ class TestConvertTimeToolHandler:
 
         assert description.name == "convert_time"
         assert "convert time" in description.description.lower()
-        assert description.inputSchema["type"] == "object"
+        assert description.input_schema["type"] == "object"
         # Check that required parameters are supported
-        assert "datetime_str" in description.inputSchema["properties"]
-        assert "from_timezone" in description.inputSchema["properties"]
-        assert "to_timezone" in description.inputSchema["properties"]
-        assert "to_timezone" in description.inputSchema["properties"]
+        assert "datetime_str" in description.input_schema["properties"]
+        assert "from_timezone" in description.input_schema["properties"]
+        assert "to_timezone" in description.input_schema["properties"]
+        assert "to_timezone" in description.input_schema["properties"]
         # Check that required fields include the timezone fields
-        assert "from_timezone" in description.inputSchema["required"]
-        assert "to_timezone" in description.inputSchema["required"]
+        assert "from_timezone" in description.input_schema["required"]
+        assert "to_timezone" in description.input_schema["required"]
 
     @pytest.mark.asyncio
     async def test_run_tool_success(self, handler):
@@ -314,7 +314,7 @@ class TestConvertTimeToolHandler:
         with patch('src.mcp_weather_server.utils.get_zoneinfo') as mock_get_tz:
             def side_effect(tz):
                 if tz == "Invalid/Timezone":
-                    raise McpError(ErrorData(code=-1, message="Invalid timezone"))
+                    raise MCPError(-1, "Invalid timezone")
                 return ZoneInfo(tz)
             mock_get_tz.side_effect = side_effect
 
@@ -335,7 +335,7 @@ class TestConvertTimeToolHandler:
         with patch('src.mcp_weather_server.utils.get_zoneinfo') as mock_get_tz:
             def side_effect(tz):
                 if tz == "Invalid/Timezone":
-                    raise McpError(ErrorData(code=-1, message="Invalid timezone"))
+                    raise MCPError(-1, "Invalid timezone")
                 return ZoneInfo(tz)
             mock_get_tz.side_effect = side_effect
 

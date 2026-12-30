@@ -7,8 +7,7 @@ import pytest
 import asyncio
 import json
 from unittest.mock import AsyncMock, Mock, patch
-from mcp.types import ErrorData
-from mcp import McpError
+from mcp import MCPError
 from src.mcp_weather_server.server import (
     register_all_tools,
     list_tools,
@@ -355,7 +354,7 @@ class TestErrorHandlingIntegration:
     async def test_invalid_timezone_error_handling(self):
         """Test error handling for invalid timezones."""
         with patch('src.mcp_weather_server.utils.get_zoneinfo') as mock_get_tz:
-            mock_get_tz.side_effect = McpError(ErrorData(code=-1, message="Invalid timezone: BadTimezone"))
+            mock_get_tz.side_effect = MCPError(-1, "Invalid timezone: BadTimezone")
 
             result = await call_tool("get_current_datetime", {
                 "timezone_name": "BadTimezone"

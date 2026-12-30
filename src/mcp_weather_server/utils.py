@@ -3,8 +3,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from typing import List
 from zoneinfo import ZoneInfo
-from mcp.types import ErrorData
-from mcp import McpError
+from mcp import MCPError
 from pydantic import BaseModel
 from dateutil import parser
 
@@ -16,8 +15,7 @@ def get_zoneinfo(timezone_name: str) -> ZoneInfo:
     try:
         return ZoneInfo(timezone_name)
     except Exception as e:
-        error_data = ErrorData(code=-1, message=f"Invalid timezone: {str(e)}")
-        raise McpError(error_data)
+        raise MCPError(-1, f"Invalid timezone: {str(e)}")
 
 def format_get_weather_bytime(data_result) -> str:
     """
